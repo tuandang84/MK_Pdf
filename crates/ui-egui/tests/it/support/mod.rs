@@ -66,6 +66,28 @@ pub fn open_menu(h: &mut Harness<'static, PdfCraftApp>, title: &str) {
     h.run_steps(2);
 }
 
+/// Click the ribbon tab `name` (Home, Convert, Edit, Organize…). The strip labels each one
+/// "<name> Tab", so a tab never collides with a menu title or a ribbon button of the same name.
+/// Edit and Convert also move the workspace; the other tabs leave Edit/Convert for All tools.
+pub fn ribbon_tab(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+    use egui_kittest::kittest::Queryable;
+    let label = format!("{name} Tab");
+    h.get_by_role_and_label(egui::accesskit::Role::Tab, label.as_str()).click();
+    h.run_steps(2);
+}
+
+/// The widget labelled `label` outside the ribbon strip. The ribbon's own buttons (Delete,
+/// Insert, Combine…) share their labels with panels, dialogs and context menus, so a test that
+/// means the panel's one must not click the ribbon's. The strip ends at the header (36 px) plus
+/// the command row (108 px).
+pub fn outside_ribbon<'h>(h: &'h Harness<'static, PdfCraftApp>, label: &'h str) -> egui_kittest::Node<'h> {
+    use egui_kittest::kittest::Queryable;
+    let mut matches = h.get_all_by_label(label).filter(|node| node.rect().top() >= 144.0);
+    let target = matches.next().unwrap_or_else(|| panic!("missing {label} outside ribbon"));
+    assert!(matches.next().is_none(), "ambiguous {label} outside ribbon");
+    target
+}
+
 /// The menu row labelled `label` in an open menu.
 pub fn menu_row<'h>(h: &'h Harness<'static, PdfCraftApp>, label: &str) -> egui_kittest::Node<'h> {
     use egui_kittest::kittest::Queryable;

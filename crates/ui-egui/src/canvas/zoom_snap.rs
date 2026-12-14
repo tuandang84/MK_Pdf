@@ -1,5 +1,5 @@
 //! View ▸ Zoom ▸ Marquee Zoom (drag a rectangle to fill the window with it; click to zoom in)
-//! and Edit ▸ Take a Snapshot (drag a rectangle to copy that area as an image).
+//! and Snapshot (drag to copy an area or click to copy the whole page).
 
 use egui::{Color32, CornerRadius, Pos2, Rect, Stroke};
 use pdfcraft_render::{RenderConfig, RenderRequest, RequestKind, Tile};
@@ -43,8 +43,8 @@ pub(crate) fn page_input(ui: &egui::Ui, resp: &egui::Response, xf: &PageXform, p
     if resp.clicked()
         && let Some(p) = pointer.filter(|p| xf.rect.contains(*p))
     {
-        let v = xf.screen_to_view(p);
-        view.marquee_done = Some((page, Rect::from_min_size(p, egui::Vec2::ZERO), [v.0, v.1, v.0, v.1]));
+        // Zoom needs the click position. Snapshot needs the full page, even when clipped.
+        view.marquee_done = Some((page, Rect::from_min_size(p, egui::Vec2::ZERO), [0.0, 0.0, xf.pw, xf.ph]));
     }
 }
 

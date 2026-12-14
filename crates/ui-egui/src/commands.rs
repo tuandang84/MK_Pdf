@@ -565,7 +565,7 @@ impl PdfCraftApp {
             "edit.column_select" => self.quick_tool = crate::QuickTool::ColumnSelect,
             "edit.snapshot" => {
                 self.quick_tool = crate::QuickTool::Snapshot;
-                self.notify_tr("Drag a rectangle around the area to copy");
+                self.notify_tr("Drag to copy an area or click to copy the whole page");
             }
             "edit.copy" => {
                 if let (Some(i), Some(ctx)) = (active, self.ctx.clone()) {

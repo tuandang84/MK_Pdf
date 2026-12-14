@@ -1,6 +1,7 @@
 //! Viewer conveniences: close all, revert, fit height, view history, select all, find options,
 //! cover page, a scroll position per tab.
 
+use crate::support;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{By, Queryable};
 use pdfcraft_ui_egui::{Dialog, PdfCraftApp};
@@ -954,11 +955,22 @@ fn marquee_zoom_and_snapshot() {
     let at = |x: f32, y: f32| egui::pos2(r.left() + x / 200.0 * r.width(), r.top() + (300.0 - y) / 300.0 * r.height());
     // Snapshot of the text line.
     h.state_mut().system_clipboard = false;
-    assert!(h.state_mut().execute("edit.snapshot"));
+    h.get_by_label("Snapshot").click();
+    h.run_steps(2);
     drag(&mut h, at(15.0, 175.0), at(180.0, 140.0));
     let (w, hgt, px) = h.state().last_snapshot.clone().expect("a snapshot");
     assert!(w > 50 && hgt > 10, "{w} × {hgt}");
     assert!(px.as_chunks::<4>().0.iter().any(|p| p[0] < 100), "the text is in it");
+    h.hover_at(r.center());
+    h.run_steps(2);
+    h.drag_at(r.center());
+    h.step();
+    h.drop_at(r.center());
+    h.run_steps(3);
+    let (width, height, pixels) = h.state().last_snapshot.as_ref().unwrap();
+    assert!(*width > w && *height > hgt * 5);
+    assert!((width * 3).abs_diff(height * 2) <= 3);
+    assert!(pixels.as_chunks::<4>().0.iter().any(|p| p[0] < 100));
     // Marquee zoom on a small area zooms in, centred on it.
     let before = h.state().views[i].zoom;
     h.state_mut().set_option("quick", "marquee-zoom").unwrap();
@@ -2085,10 +2097,10 @@ fn every_item_of_the_picture_menu_can_be_clicked_outside_the_picture() {
     let (_, mut h) = picture_menu();
     let s = h.state();
     let page = s.views[s.active.unwrap()].page_screen_rect(0).expect("on screen");
-    let delete = h.get_by_label("Delete").rect();
+    let delete = support::outside_ribbon(&h, "Delete").rect();
     assert!(delete.center().y > page.bottom(), "Delete lies below the page: {delete:?} vs {page:?}");
     assert_eq!(picture_count(&h), 1);
-    h.get_by_label("Delete").click();
+    support::outside_ribbon(&h, "Delete").click();
     h.run_steps(3);
     assert_eq!(picture_count(&h), 0);
 }

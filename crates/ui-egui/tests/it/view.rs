@@ -2036,8 +2036,10 @@ fn switching_modes_keeps_the_current_page_at_fixed_zoom() {
     h.state_mut().views[0].go_to_page(5);
     h.run_steps(8);
     assert_eq!(h.state().views[0].current, 5);
-    h.get_by_label("All tools").click();
+    crate::support::ribbon_tab(&mut h, "View");
+    h.get_by_label("Read Mode").click();
     h.run_steps(8);
+    assert_eq!(h.state().mode, pdfcraft_ui_egui::Mode::AllTools);
     assert_eq!(h.state().views[0].current, 5, "switching to All tools should keep the current page");
     h.state_mut().open_bytes("other.pdf", None, other).unwrap();
     h.state_mut().set_option("zoom", "100").unwrap();

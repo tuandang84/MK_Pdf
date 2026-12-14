@@ -39,17 +39,20 @@ fn top_toolbar_renders_key_tools_and_unlock_pdf() {
     assert!(h.query_all_by_label("Organize pages").count() >= 1);
     assert!(h.query_all_by_label("Add comments").count() >= 1);
     assert!(h.query_all_by_label("Compress a PDF").count() >= 1);
+    // Unlock PDF has one home now, the Protect tab's first button, so it is not duplicated.
+    support::ribbon_tab(&mut h, "Protect");
     assert!(h.query_all_by_label("Unlock PDF").count() >= 1);
-    assert!(h.query_all_by_label("Check for updates…").count() >= 1);
+    support::ribbon_tab(&mut h, "Help");
+    assert!(h.query_all_by_label("Check for Updates").count() >= 1);
 
     // Clicking Combine files opens combine tool panel
+    support::ribbon_tab(&mut h, "Home");
     h.get_all_by_label("Combine files").next().unwrap().click();
     h.run_steps(2);
     assert_eq!(h.state().left, pdfcraft_ui_egui::LeftPanel::Tool("combine"));
 }
 
-/// A narrower window: the header drops its mode tabs and shortens the search box so the ribbon
-/// tabs always stay clear of it.
+/// A narrower window: the header drops its search box so the ribbon tabs always stay clear of it.
 fn harness_sized(width: f32) -> Harness<'static, PdfCraftApp> {
     let mut h = Harness::builder().with_size(egui::vec2(width, 1000.0)).build_eframe(|_cc| {
         let mut app = PdfCraftApp::new();
@@ -64,20 +67,24 @@ fn harness_sized(width: f32) -> Harness<'static, PdfCraftApp> {
 fn every_ribbon_button_names_a_real_command_and_icon() {
     // A ribbon button that names a command the catalogue doesn't have, or an icon that isn't
     // embedded, does nothing and shows an empty square: neither can be caught by clicking, so
-    // the source is checked instead.
+    // the source is checked instead. Comments are skipped: the module's own test mentions
+    // `run(app, "…")` in prose.
     let src = include_str!("../../src/ribbon.rs");
+    let code: String = src.lines().filter(|line| !line.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
     let mut dead_commands = Vec::new();
-    for cap in src.split("run(app, \"").skip(1).chain(src.split("run_command(\"").skip(1)) {
+    for cap in code.split("run(app, \"").skip(1).chain(code.split("run_command(\"").skip(1)) {
         let id = cap.split('"').next().unwrap_or_default();
         if pdfcraft_engine::commands::command(id).is_none() {
             dead_commands.push(id.to_string());
         }
     }
+    dead_commands.sort();
+    dead_commands.dedup();
     assert!(dead_commands.is_empty(), "ribbon commands the catalogue doesn't know: {dead_commands:?}");
 
     let mut missing_icons = Vec::new();
     for marker in ["large_ribbon_button(ui, t, \"", "small_ribbon_button(ui, t, \"", "icons::button(ui, \""] {
-        for cap in src.split(marker).skip(1) {
+        for cap in code.split(marker).skip(1) {
             let icon = cap.split('"').next().unwrap_or_default();
             if !pdfcraft_ui_egui::icons::exists(icon) {
                 missing_icons.push(icon.to_string());
@@ -91,23 +98,37 @@ fn every_ribbon_button_names_a_real_command_and_icon() {
 
 #[test]
 fn the_ribbon_header_never_overlaps_itself_in_a_narrow_window() {
+    const TABS: [&str; 10] = [
+        "Home Tab",
+        "Convert Tab",
+        "Edit Tab",
+        "Organize Tab",
+        "Comment Tab",
+        "View Tab",
+        "Form Tab",
+        "Protect Tab",
+        "Accessibility Tab",
+        "Help Tab",
+    ];
     let wide = harness_sized(1400.0);
-    // The mode tabs sit by the ribbon tabs, well left of the search box.
+    // The tabs sit left of the search box, in Foxit's order, each one after the last.
     let search = wide.get_by_label_contains("Find").rect();
-    for label in ["Convert", "E-Sign"] {
+    let mut previous = f32::MIN;
+    for label in TABS {
         let tab = wide.get_by_label(label).rect();
+        assert!(tab.left() >= previous, "{label} starts after the tab before it ({tab:?})");
         assert!(tab.right() < search.left(), "{label} ends before the search box ({tab:?}, {search:?})");
+        previous = tab.right();
     }
+    // At 1000 px the search box goes, but every tab stays: the rack never drops one.
     let narrow = harness_sized(1000.0);
-    // The ribbon tabs stay, and so does the compact Menu. The mode tabs give way first, so
-    // nothing is drawn over them.
-    for label in ["HOME Tab", "ORGANIZE Tab", "COMMENT Tab", "VIEW Tab", "FORM Tab", "PROTECT Tab", "HELP Tab", "Menu"] {
-        narrow.get_by_label(label);
+    let mut previous = f32::MIN;
+    for label in TABS {
+        let tab = narrow.get_by_label(label).rect();
+        assert!(tab.left() >= previous, "{label} starts after the tab before it ({tab:?})");
+        assert!(tab.right() <= 1000.0, "{label} stays inside the window ({tab:?})");
+        previous = tab.right();
     }
-    assert!(narrow.query_by_label("E-Sign").is_none(), "the mode tabs stay out of a narrow header");
-    let home = narrow.get_by_label("HOME Tab").rect();
-    let menu = narrow.get_by_label("Menu").rect();
-    assert!(home.right() < menu.left(), "the ribbon tabs clear the Menu button");
 }
 
 #[test]
@@ -358,8 +379,7 @@ fn expanding_all_tools_from_read_mode_restores_the_right_panel() {
 fn expanding_all_tools_from_edit_puts_edit_text_down() {
     use pdfcraft_ui_egui::{LeftPanel, Mode, QuickTool};
     let mut h = harness(|app| app.open_bytes("fixture.pdf", None, FIXTURE.to_vec()).expect("fixture opens"));
-    support::outside_menus(&h, "Edit").click();
-    h.run_steps(3);
+    support::ribbon_tab(&mut h, "Edit");
     assert_eq!(h.state().quick_tool, QuickTool::EditText);
     h.state_mut().set_option("tools", "full").unwrap();
     h.run_steps(3);
@@ -481,16 +501,18 @@ fn read_mode_rail_buttons_open_their_panels() {
     h.get_by_label("Alpha section");
 }
 
-/// The mode bar matches Acrobat's: All tools, Edit, Convert and E-Sign, with no Read tab. Read
-/// mode is still a View command.
+/// The ribbon matches Foxit's: Home, Convert, Edit, Organize, Comment, View, Form, Protect,
+/// Accessibility and Help, with no Read tab. Read mode is still a View command.
 #[test]
 fn the_mode_bar_has_no_read_tab() {
     use pdfcraft_ui_egui::Mode;
     let mut h = harness(|app| app.open_bytes("fixture.pdf", None, FIXTURE.to_vec()).expect("fixture opens"));
-    for label in ["All tools", "Edit", "Convert", "E-Sign"] {
-        assert!(h.query_all_by_label(label).next().is_some(), "the {label} tab is there");
+    for label in
+        ["Home Tab", "Convert Tab", "Edit Tab", "Organize Tab", "Comment Tab", "View Tab", "Form Tab", "Protect Tab", "Accessibility Tab", "Help Tab"]
+    {
+        assert!(h.query_all_by_label(label).next().is_some(), "the {label} is there");
     }
-    assert!(h.query_all_by_label("Read").next().is_none(), "no Read tab");
+    assert!(h.query_all_by_label("Read Tab").next().is_none(), "no Read tab");
     h.state_mut().run_command("view.read_mode");
     h.run_steps(2);
     assert_eq!(h.state().mode, Mode::Read);
@@ -545,7 +567,9 @@ fn read_mode_closes_the_panes_and_leaving_it_brings_them_back() {
     h.run_steps(2);
     h.get_by_label("Page thumbnails").click();
     h.run_steps(2);
-    h.get_by_label("All tools").click();
+    // Leaving Read mode from the ribbon: View ▸ Read Mode.
+    support::ribbon_tab(&mut h, "View");
+    h.get_by_label("Read Mode").click();
     h.run_steps(3);
     assert_eq!(h.state().right, Some(RightPanel::Pages));
 }
@@ -601,8 +625,9 @@ fn a_pane_closed_in_read_mode_stays_closed_when_leaving_it() {
     h.run_steps(3);
     assert_eq!(h.state().right, None);
     assert!(h.state().comments_panel_closed);
-    // Leave Read mode through the toolbar.
-    h.get_by_label("All tools").click();
+    // Leave Read mode through the ribbon.
+    support::ribbon_tab(&mut h, "View");
+    h.get_by_label("Read Mode").click();
     h.run_steps(3);
     assert_eq!(h.state().mode, Mode::AllTools);
     assert_eq!(h.state().right, None, "the pane closed in Read mode stays closed");
@@ -1743,20 +1768,16 @@ fn the_edit_tab_turns_on_edit_text_and_images() {
     use pdfcraft_ui_egui::{Mode, QuickTool};
     let mut h = harness(|app| app.open_bytes("fixture.pdf", None, FIXTURE.to_vec()).expect("fixture opens"));
     assert_eq!(h.state().quick_tool, QuickTool::Select);
-    support::outside_menus(&h, "Edit").click();
-    h.run_steps(3);
+    support::ribbon_tab(&mut h, "Edit");
     assert_eq!(h.state().mode, Mode::Edit);
     assert_eq!(h.state().quick_tool, QuickTool::EditText);
-    h.get_by_label("All tools").click();
-    h.run_steps(3);
+    support::ribbon_tab(&mut h, "Home");
     assert_eq!(h.state().mode, Mode::AllTools);
     assert_eq!(h.state().quick_tool, QuickTool::Select);
     // Another tool picked inside Edit is not taken away by leaving it.
-    support::outside_menus(&h, "Edit").click();
-    h.run_steps(3);
+    support::ribbon_tab(&mut h, "Edit");
     h.state_mut().quick_tool = QuickTool::Hand;
-    h.get_by_label("Convert").click();
-    h.run_steps(3);
+    support::ribbon_tab(&mut h, "Convert");
     assert_eq!(h.state().quick_tool, QuickTool::Hand);
 }
 
@@ -1766,8 +1787,7 @@ fn the_edit_tab_turns_on_edit_text_and_images() {
 fn organize_pages_from_the_edit_panel_opens_its_panel() {
     use pdfcraft_ui_egui::LeftPanel;
     let mut h = harness(|app| app.open_bytes("fixture.pdf", None, FIXTURE.to_vec()).expect("fixture opens"));
-    support::outside_menus(&h, "Edit").click();
-    h.run_steps(3);
+    support::ribbon_tab(&mut h, "Edit");
     assert_eq!(h.state().left, LeftPanel::Tool("edit"));
     assert!(
         h.query_by_label("Shift-click to select several objects. Drag empty space to select an area.").is_none(),
@@ -1784,8 +1804,7 @@ fn organize_pages_from_the_edit_panel_opens_its_panel() {
 #[test]
 fn the_edit_panel_keeps_the_add_update_remove_menu() {
     let mut h = harness(|app| app.open_bytes("fixture.pdf", None, FIXTURE.to_vec()).expect("fixture opens"));
-    support::outside_menus(&h, "Edit").click();
-    h.run_steps(3);
+    support::ribbon_tab(&mut h, "Edit");
     h.get_by_label("Watermark").click();
     h.run_steps(3);
     assert_eq!(enabled(&h, "Add watermark…"), Some(true));

@@ -539,14 +539,7 @@ pub fn mode_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// Draw a styled top-toolbar button with an icon and text label.
 #[allow(dead_code)]
-fn top_toolbar_button(
-    ui: &mut egui::Ui,
-    t: &Tokens,
-    icon: &str,
-    label: &str,
-    active: bool,
-    tooltip: &str,
-) -> egui::Response {
+fn top_toolbar_button(ui: &mut egui::Ui, t: &Tokens, icon: &str, label: &str, active: bool, tooltip: &str) -> egui::Response {
     let font = if active { theme::semibold(13.0) } else { theme::medium(13.0) };
     let text = tl!(label);
     let label_galley = crate::bidi::layout_ui(ui, text.to_owned(), font, if active { t.accent_text } else { t.text });
@@ -558,13 +551,7 @@ fn top_toolbar_button(
     let press = theme::Press::track(ui, &resp);
 
     if active {
-        ui.painter().rect(
-            rect,
-            CornerRadius::same(6),
-            t.hover,
-            Stroke::new(1.0, t.accent),
-            egui::StrokeKind::Inside,
-        );
+        ui.painter().rect(rect, CornerRadius::same(6), t.hover, Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
     } else {
         press.wash(ui, rect, 6, false);
     }
@@ -603,8 +590,8 @@ pub fn top_toolbar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 }
 
                 // 3. Organize pages
-                let organize_active = matches!(app.left, LeftPanel::Tool("organize"))
-                    || app.active.and_then(|i| app.views.get(i)).is_some_and(|v| v.organize);
+                let organize_active =
+                    matches!(app.left, LeftPanel::Tool("organize")) || app.active.and_then(|i| app.views.get(i)).is_some_and(|v| v.organize);
                 if top_toolbar_button(ui, &t, "layout-grid", "Organize pages", organize_active, tl!("Organize pages")).clicked() {
                     app.select_tool("organize");
                 }

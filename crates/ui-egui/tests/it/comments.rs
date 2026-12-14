@@ -1402,7 +1402,7 @@ fn one_reply_is_deleted_from_its_menu_and_the_thread_stays() {
 
     reply_options(&h, "Wrong reply").click();
     h.run_steps(2);
-    h.get_by_label("Delete").click();
+    support::outside_ribbon(&h, "Delete").click();
     h.run_steps(3);
     assert_eq!(texts(&h), ["The comment", "Right reply", "Accepted set by Ben"], "the reply took its answer along");
     let id = h.state().views[0].id;
@@ -1430,7 +1430,7 @@ fn one_reply_is_deleted_from_its_menu_and_the_thread_stays() {
     // Table 167: Locked doesn't restrict the contents).
     reply_options(&h, "Right reply").click();
     h.run_steps(2);
-    assert!(h.get_by_label("Delete").accesskit_node().is_disabled(), "a locked reply isn't deleted");
+    assert!(support::outside_ribbon(&h, "Delete").accesskit_node().is_disabled(), "a locked reply isn't deleted");
     h.query_all_by_label("Edit").last().expect("the reply menu's Edit, after the toolbar tab").click();
     h.run_steps(2);
     let editor = h.query_all_by(|n| n.role() == Role::MultilineTextInput && n.placeholder() != Some("Add a reply")).next().expect("reply editor");
@@ -1446,7 +1446,7 @@ fn one_reply_is_deleted_from_its_menu_and_the_thread_stays() {
     // The locked reply keeps its comment too: deleting the comment would take it along.
     h.get_by_label("More").click();
     h.run_steps(2);
-    assert!(h.get_by_label("Delete").accesskit_node().is_disabled(), "the comment of a locked reply isn't deleted");
+    assert!(support::outside_ribbon(&h, "Delete").accesskit_node().is_disabled(), "the comment of a locked reply isn't deleted");
     h.key_press(egui::Key::Escape);
     h.run_steps(2);
 
@@ -1501,7 +1501,7 @@ fn undo_and_redo_close_a_reply_editor_left_open() {
     draft_reply(&mut h, "Reply B", "B's draft");
     reply_options(&h, "Reply A").click();
     h.run_steps(2);
-    h.get_by_label("Delete").click();
+    support::outside_ribbon(&h, "Delete").click();
     h.run_steps(3);
     assert_eq!(texts(&h), ["The comment", "Reply B", "Reply C"]);
     assert_eq!(h.state().views[0].comments.editing, Some((0, 1, "B's draft".to_string())), "the editor follows B up");

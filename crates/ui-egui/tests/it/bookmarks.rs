@@ -61,7 +61,7 @@ fn add(h: &mut Harness<'static, PdfCraftApp>, title: &str) {
 fn menu(h: &mut Harness<'static, PdfCraftApp>, bookmark: &str, item: &str) {
     h.get_by_label(bookmark).click_secondary();
     h.run_steps(2);
-    h.get_by_label(item).click();
+    crate::support::outside_ribbon(h, item).click();
     h.run_steps(3);
 }
 

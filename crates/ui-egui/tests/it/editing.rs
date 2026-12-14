@@ -60,7 +60,7 @@ fn organize(pages: usize) -> Harness<'static, PdfCraftApp> {
 
 /// Organize pages ▸ Insert ▸ `item`.
 fn insert_menu(h: &mut Harness<'static, PdfCraftApp>, item: &str) {
-    h.get_by_label("Insert").click();
+    support::outside_ribbon(h, "Insert").click();
     h.run_steps(2);
     h.get_by_label(item).click();
 }
@@ -1212,7 +1212,7 @@ fn custom_properties_are_changed_and_deleted_in_the_custom_tab() {
     });
     h.get_by_label("Revision").click();
     h.run_steps(3);
-    h.get_by_role_and_label(Role::Button, "Delete").click();
+    support::outside_ribbon(&h, "Delete").click();
     h.run_steps(3);
     h.get_by_label("Project").click();
     h.run_steps(3);
@@ -1247,7 +1247,7 @@ fn the_custom_tab_refuses_names_a_custom_property_cannot_have() {
     }
     type_into(&mut h, "Name:", "Client");
     assert!(!add_disabled(&h));
-    assert!(h.get_by_role_and_label(Role::Button, "Delete").accesskit_node().is_disabled(), "Client is not listed");
+    assert!(support::outside_ribbon(&h, "Delete").accesskit_node().is_disabled(), "Client is not listed");
 }
 
 #[test]
@@ -1271,7 +1271,7 @@ fn a_custom_property_whose_name_the_tools_refuse_is_listed_and_left_alone() {
         h.get_by_label(name).click();
         h.run_steps(3);
         for button in ["Update", "Delete"] {
-            assert!(h.get_by_role_and_label(Role::Button, button).accesskit_node().is_disabled(), "{button} is off for {name:?}");
+            assert!(support::outside_ribbon(&h, button).accesskit_node().is_disabled(), "{button} is off for {name:?}");
         }
     }
     clear(&mut h, "Name:");
@@ -1316,7 +1316,7 @@ fn a_custom_property_is_deleted_from_an_info_dictionary_in_the_trailer() {
     h.run_steps(4);
     h.get_by_label("Project").click();
     h.run_steps(3);
-    h.get_by_role_and_label(Role::Button, "Delete").click();
+    support::outside_ribbon(&h, "Delete").click();
     h.run_steps(3);
     h.get_by_label("OK").click();
     h.run_steps(3);
@@ -1359,7 +1359,7 @@ fn add_stops_at_the_256_custom_properties_the_tab_lists() {
     let mut h = with_props(257);
     h.get_by_label("P000").click();
     h.run_steps(3);
-    h.get_by_role_and_label(Role::Button, "Delete").click();
+    support::outside_ribbon(&h, "Delete").click();
     h.run_steps(3);
     type_into(&mut h, "Name:", "Client");
     type_into(&mut h, "Value:", "Acme");
@@ -1478,7 +1478,7 @@ fn combining_files_opens_a_new_unsaved_tab() {
         app.use_files(pdfcraft_ui_egui::FilePurpose::Combine, vec![("one.pdf".into(), fixture(2)), ("two.pdf".into(), fixture(1))]);
     });
     h.run_steps(3);
-    h.get_by_label("Combine").click();
+    support::outside_ribbon(&h, "Combine").click();
     h.run_steps(3);
     let app = h.state();
     assert_eq!(app.views.len(), 2);
@@ -1512,7 +1512,7 @@ fn combine_files_takes_chosen_pages_in_the_order_listed() {
     h.state_mut().combine_draft[1].range = "3, 1".into();
     h.run_steps(2);
     h.get_by_label("2 of 3");
-    h.get_by_label("Combine").click();
+    support::outside_ribbon(&h, "Combine").click();
     h.run_steps(3);
     let app = h.state();
     assert_eq!(texts_of(app, 1), ["Page 1", "Page 2", "Page 3", "Page 1"]);
@@ -1577,7 +1577,7 @@ fn combine_lists_size_and_warns_before_combining() {
     h.get_by_label("Its security settings don't allow copying pages");
     h.get_by_label("Password-protected");
     h.get_by_label("2 files need attention");
-    assert!(h.get_by_label("Combine").accesskit_node().is_disabled());
+    assert!(support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled());
     // Removing them (Delete on the selection) lets Combine run.
     for _ in 0..2 {
         h.state_mut().select_combine_rows(&[1]);
@@ -1598,11 +1598,11 @@ fn a_bad_range_stops_combine_until_fixed() {
     h.state_mut().combine_draft[0].range = "1-99".into();
     h.run_steps(2);
     h.get_by_label("1 file needs attention");
-    assert!(h.get_by_label("Combine").accesskit_node().is_disabled());
+    assert!(support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled());
     h.state_mut().combine_draft[0].range = "2-3".into();
     h.run_steps(2);
     h.get_by_label_contains("2 files · 4 pages");
-    assert!(!h.get_by_label("Combine").accesskit_node().is_disabled());
+    assert!(!support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled());
 }
 
 #[test]
@@ -1736,7 +1736,7 @@ fn protected_files_that_can_be_combined_are_flagged() {
     let app = h.state();
     assert!(app.combine_draft[1].problem.is_none(), "copying text is withheld, assembling pages isn't");
     h.get_by_label("Protected: the combined file won't keep its security settings");
-    assert!(!h.get_by_label("Combine").accesskit_node().is_disabled(), "a warning, not a blocker");
+    assert!(!support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled(), "a warning, not a blocker");
 }
 
 #[test]
@@ -1827,7 +1827,7 @@ fn images_and_text_files_join_the_combine_list_as_pdfs() {
     let draft = &h.state().combine_draft;
     assert!(draft.iter().all(|f| f.bytes.starts_with(b"%PDF-") && f.problem.is_none()), "made into PDFs");
     assert_eq!(draft.iter().map(|f| f.pages).collect::<Vec<_>>(), [2, 1, 1]);
-    h.get_by_label("Combine").click();
+    support::outside_ribbon(&h, "Combine").click();
     h.run_steps(3);
     assert_eq!(texts_of(h.state(), 1), ["Page 1", "Page 2", "", "Some notes"]);
 }
@@ -1848,12 +1848,12 @@ fn files_that_cannot_be_read_are_listed_and_left_out_once_the_user_agrees() {
     }
     h.get_by_label_contains("this file type can't be converted");
     // One readable file is not enough to combine.
-    assert!(h.get_by_label("Combine").accesskit_node().is_disabled());
+    assert!(support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled());
     h.state_mut().use_files(pdfcraft_ui_egui::FilePurpose::Combine, vec![("two.pdf".into(), fixture(1))]);
     h.run_steps(3);
-    assert!(!h.get_by_label("Combine").accesskit_node().is_disabled());
+    assert!(!support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled());
     // Combine asks first, naming the files left out; Cancel leaves everything as it was.
-    h.get_by_label("Combine").click();
+    support::outside_ribbon(&h, "Combine").click();
     h.run_steps(3);
     h.get_by_label("Leave out files that can't be read?");
     h.get_by_label("• broken.jpg");
@@ -1864,7 +1864,7 @@ fn files_that_cannot_be_read_are_listed_and_left_out_once_the_user_agrees() {
     assert_eq!(h.state().views.len(), 1, "nothing combined");
     assert_eq!(combine_names(&h).len(), 4);
     // Asked again: Combine the rest.
-    h.get_by_label("Combine").click();
+    support::outside_ribbon(&h, "Combine").click();
     h.run_steps(3);
     h.get_by_label("Combine the rest").click();
     h.run_steps(3);
@@ -1886,7 +1886,7 @@ fn a_password_protected_file_is_unlocked_with_its_password_and_combined() {
     h.state_mut().use_files(pdfcraft_ui_egui::FilePurpose::Combine, vec![("secret.pdf".into(), protected("pw", "owner", -1))]);
     h.run_steps(3);
     h.get_by_label("Password-protected");
-    assert!(h.get_by_label("Combine").accesskit_node().is_disabled());
+    assert!(support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled());
     // The row's link (the toolbar's Unlock… comes first).
     h.get_all_by_label("Unlock…").last().unwrap().click();
     h.run_steps(3);
@@ -1906,7 +1906,7 @@ fn a_password_protected_file_is_unlocked_with_its_password_and_combined() {
     h.get_by_label("Unlocked: the combined file won't be password-protected");
     // Never printed: debug output ends up in logs.
     assert!(!format!("{:?} {:?}", h.state().combine_draft, h.state().combine_tab).contains("pw\""));
-    h.get_by_label("Combine").click();
+    support::outside_ribbon(&h, "Combine").click();
     h.run_steps(3);
     assert_eq!(texts_of(h.state(), 1), ["Page 1", "Page 1", "Page 2"]);
 }
@@ -1952,7 +1952,7 @@ fn a_file_that_opens_but_forbids_combining_takes_the_permissions_password() {
     h.get_by_label("Enter the permissions password to allow combining");
     type_password(&mut h, "owner");
     assert!(h.state().combine_draft[1].lock.is_none());
-    assert!(!h.get_by_label("Combine").accesskit_node().is_disabled());
+    assert!(!support::outside_ribbon(&h, "Combine").accesskit_node().is_disabled());
 }
 
 #[test]
@@ -4079,7 +4079,7 @@ fn editing_existing_text_in_place() {
 /// paragraph editor and retypes it as "Chapter One", leaving the editor open.
 fn edit_tab_with_an_open_paragraph(h: &mut Harness<'static, PdfCraftApp>) {
     use pdfcraft_ui_egui::{Mode, QuickTool};
-    support::outside_menus(h, "Edit").click();
+    support::ribbon_tab(h, "Edit");
     h.run_steps(3);
     assert_eq!((h.state().mode, h.state().quick_tool), (Mode::Edit, QuickTool::EditText));
     open_the_first_line(h);
@@ -4571,6 +4571,7 @@ fn check_existing_artwork(name: &'static str, bytes: Vec<u8>) {
     h.run_steps(4);
     let id = h.state().views[0].id;
     let before = h.state().session.get(id).unwrap().page_images(0)[0].rect;
+    h.state_mut().run_command("view.fit_one_page");
     assert!(h.state_mut().execute("edit.edit_text"));
     h.run_steps(2);
     let r = h.state().views[0].page_screen_rect(0).expect("on screen");
@@ -4656,7 +4657,7 @@ fn image_right_click_context_menu_items_and_actions() {
     // Top horizontal icon buttons
     h.get_by_label("Rotate Counterclockwise");
     h.get_by_label("Rotate Clockwise");
-    h.get_by_label("Delete");
+    support::outside_ribbon(&h, "Delete");
 
     // Flip horizontal via context menu item
     h.get_by_label("Flip horizontal").click();
@@ -7235,7 +7236,7 @@ fn cropping_a_picture_with_its_handles() {
 #[test]
 fn organize_panel_comes_with_the_grid_and_closes_it() {
     let mut h = organize(3);
-    h.get_by_label("Insert");
+    support::outside_ribbon(&h, "Insert");
     h.get_by_label("Bates numbering");
     h.get_by_label("Page properties");
     h.get_by_label("Close panel").click();
@@ -8388,37 +8389,48 @@ fn shown_on_its_page_only(h: &mut Harness<'static, PdfCraftApp>, plain: &image::
     }
 }
 
-/// Where a mode bar tab is, by its label.
-fn mode_tab(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
-    h.get_all_by_role_and_label(Role::Button, label).map(|n| n.rect()).find(|r| r.bottom() < 120.0).expect("a mode tab")
+/// Where a ribbon tab is, by its plain name (Edit, Convert…).
+fn ribbon_tab(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
+    let name = format!("{label} Tab");
+    h.get_all_by_role_and_label(Role::Tab, name.as_str()).map(|n| n.rect()).find(|r| r.bottom() < 120.0).expect("a ribbon tab")
 }
 
-/// The cursor over each mode bar tab that page 1's text lies under, once that text is scrolled
-/// up under the bar. With the All tools panel closed it lies under Edit, Convert and E-Sign; it
-/// starts right of All tools.
-fn mode_tab_cursors(h: &mut Harness<'static, PdfCraftApp>, text: egui::Rect) -> [(&'static str, egui::CursorIcon); 3] {
+/// The cursor over each ribbon tab that page 1's text lies under, once that text is scrolled
+/// up under the strip. With the All tools panel closed several tabs lie over it.
+fn mode_tab_cursors(h: &mut Harness<'static, PdfCraftApp>, text: egui::Rect) -> Vec<(&'static str, egui::CursorIcon)> {
     let page = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].page_screen_rect(0).expect("on screen");
     // The text's centre below the page's top edge, then scroll the page so it sits on the tabs.
     let y = text.center().y - page(h).top();
     let old_top = page(h).top();
-    let tabs = mode_tab(h, "Convert").center().y;
+    let tabs = ribbon_tab(h, "Convert").center().y;
     h.state_mut().views[0].goto = Some((0, 0.0));
     h.run_steps(4);
     let top = page(h).top();
     h.state_mut().views[0].goto = Some((0, (top - (tabs - y)) / page(h).height()));
     h.run_steps(4);
     let under = text.translate(egui::vec2(0.0, page(h).top() - old_top));
-    ["Edit", "Convert", "E-Sign"].map(|label| {
-        let at = mode_tab(h, label).center();
-        assert!(under.contains(at), "{under:?} lies under {label} at {at:?}");
-        h.hover_at(at);
-        h.run_steps(2);
-        (label, h.output().platform_output.cursor_icon)
-    })
+    let lying_under: Vec<&'static str> = ["Home", "Convert", "Edit", "Organize", "Comment", "View", "Form", "Protect"]
+        .into_iter()
+        .filter(|l| under.contains(ribbon_tab(h, l).center()))
+        .collect();
+    assert!(lying_under.len() >= 3, "{under:?} lies under {lying_under:?}");
+    lying_under
+        .into_iter()
+        .map(|label| {
+            let at = ribbon_tab(h, label).center();
+            h.hover_at(at);
+            h.run_steps(2);
+            (label, h.output().platform_output.cursor_icon)
+        })
+        .collect()
 }
 
-const HAND_ON_EVERY_TAB: [(&str, egui::CursorIcon); 3] =
-    [("Edit", egui::CursorIcon::PointingHand), ("Convert", egui::CursorIcon::PointingHand), ("E-Sign", egui::CursorIcon::PointingHand)];
+/// Every tab the text lies under keeps the hand.
+fn hand_on_every_tab(cursors: &[(&str, egui::CursorIcon)]) {
+    for (label, cursor) in cursors {
+        assert_eq!(*cursor, egui::CursorIcon::PointingHand, "{label} keeps the hand under the text");
+    }
+}
 
 /// Page 1's text block on screen, relative to the page's top edge, in the window as it is now.
 fn page_text(h: &Harness<'static, PdfCraftApp>) -> egui::Rect {
@@ -8448,7 +8460,7 @@ fn mode_tabs_keep_the_hand_over_page_text_scrolled_under_them() {
         cursor == egui::CursorIcon::Text
     });
     assert!(text_cursor, "the I-beam over page text, not {cursor:?}");
-    assert_eq!(mode_tab_cursors(&mut h, text), HAND_ON_EVERY_TAB);
+    hand_on_every_tab(&mode_tab_cursors(&mut h, text));
 }
 
 /// Edit text, then the All tools panel closed, as reported (#2755): a paragraph scrolled up
@@ -8461,17 +8473,17 @@ fn mode_tabs_keep_the_hand_over_a_paragraph_scrolled_under_them() {
     h.state_mut().set_option("left", "closed").unwrap();
     h.run_steps(4);
     let text = page_text(&h);
-    assert_eq!(mode_tab_cursors(&mut h, text), HAND_ON_EVERY_TAB, "a closed paragraph under the tabs");
+    hand_on_every_tab(&mode_tab_cursors(&mut h, text));
     // Open it, where it shows.
     h.state_mut().views[0].goto = Some((0, 0.3));
     h.run_steps(4);
     let top = h.state().views[0].page_screen_rect(0).expect("on screen").top();
     click_at(&mut h, text.center() + egui::vec2(0.0, top));
     assert!(h.state().views[0].line_editor.is_some());
-    assert_eq!(mode_tab_cursors(&mut h, text), HAND_ON_EVERY_TAB, "the open paragraph under the tabs");
+    hand_on_every_tab(&mode_tab_cursors(&mut h, text));
     // Nor does the editor's frame, with the paragraph's top edge just under a tab (the frame
     // reaches 2 to 6 points outside it).
-    let convert = mode_tab(&h, "Convert").center();
+    let convert = ribbon_tab(&h, "Convert").center();
     h.state_mut().views[0].goto = Some((0, 0.0));
     h.run_steps(4);
     let page = h.state().views[0].page_screen_rect(0).expect("on screen");
@@ -9295,7 +9307,7 @@ fn duplicate_xobject_at_different_rects_arrange_and_delete_keeps_other_instance_
     h.run_steps(2);
 
     // 6. Click "Delete" in context menu
-    h.get_by_label("Delete").click();
+    support::outside_ribbon(&h, "Delete").click();
     h.run_steps(3);
 
     // 7. Save, reopen and verify: A remains at [20, 20, 40, 40], B is deleted

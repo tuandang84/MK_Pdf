@@ -294,7 +294,7 @@ fn extract_pages_takes_the_page_ranges_typed_in_the_dialog() {
     h.state_mut().open_extract_dialog();
     h.state_mut().extract_draft.pages = "2, 9".into();
     h.run_steps(2);
-    assert!(h.get_by_label("Extract").accesskit_node().is_disabled(), "Extract is off");
+    assert!(support::outside_ribbon(&h, "Extract").accesskit_node().is_disabled(), "Extract is off");
     h.state_mut().extract_selection();
     h.run_steps(2);
     assert_eq!(h.state().views.len(), 2, "nothing extracted");

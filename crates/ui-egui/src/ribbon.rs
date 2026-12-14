@@ -593,6 +593,14 @@ fn tools_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, t: &Tokens) {
             }
             _ => {}
         }
+
+        let can_copy = pdfcraft_engine::commands::command("edit.snapshot").is_some_and(|c| app.command_enabled(c));
+        ui.add_enabled_ui(can_copy, |ui| {
+            let tip = tl!("Drag to copy an area or click to copy the whole page");
+            if large_ribbon_button(ui, t, "camera", "Snapshot", app.quick_tool == QuickTool::Snapshot, tip).clicked() {
+                run(app, "edit.snapshot");
+            }
+        });
     });
 }
 

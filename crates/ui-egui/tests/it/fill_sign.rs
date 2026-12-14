@@ -1752,43 +1752,51 @@ fn photos_and_images_dropped_on_the_signature_pad_are_imported_not_opened() {
     std::fs::remove_file(photo).unwrap();
 }
 
-/// Where a mode bar tab is, by its label.
-fn mode_tab(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
-    h.get_all_by_role_and_label(egui::accesskit::Role::Button, label).map(|n| n.rect()).find(|r| r.bottom() < 120.0).expect("a mode tab")
+/// Where a ribbon tab is, by its plain name (Home, Edit, Convert…).
+fn ribbon_tab(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
+    let name = format!("{label} Tab");
+    h.get_all_by_role_and_label(egui::accesskit::Role::Tab, name.as_str()).map(|n| n.rect()).find(|r| r.bottom() < 120.0).expect("a ribbon tab")
 }
 
-/// Scroll the page until `what` (on screen) lies across the mode bar, then the cursor over each
-/// tab it lies under: with the All tools panel closed, every tab: All tools, Edit, Convert and E-Sign.
+/// Scroll the page until `what` (on screen) lies across the ribbon tabs, then the cursor over each
+/// tab it lies under.
 fn mode_tab_cursors(
     h: &mut Harness<'static, PdfCraftApp>,
     what: impl Fn(&Harness<'static, PdfCraftApp>) -> egui::Rect,
-) -> [(&'static str, egui::CursorIcon); 4] {
+) -> Vec<(&'static str, egui::CursorIcon)> {
     let page = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].page_screen_rect(0).expect("on screen");
     let y = what(h).center().y - page(h).top();
-    let tabs = mode_tab(h, "Convert").center().y;
+    let tabs = ribbon_tab(h, "Convert").center().y;
     h.state_mut().views[0].goto = Some((0, 0.0));
     h.run_steps(4);
     let top = page(h).top();
     h.state_mut().views[0].goto = Some((0, (top - (tabs - y)) / page(h).height()));
     h.run_steps(4);
     let under = what(h);
-    ["All tools", "Edit", "Convert", "E-Sign"].map(|label| {
-        let at = mode_tab(h, label).center();
-        assert!(under.contains(at), "{under:?} lies under {label} at {at:?}");
-        h.hover_at(at);
-        h.run_steps(2);
-        (label, h.output().platform_output.cursor_icon)
-    })
+    let lying_under: Vec<&'static str> = ["Home", "Convert", "Edit", "Organize", "Comment", "View", "Form", "Protect"]
+        .into_iter()
+        .filter(|l| under.contains(ribbon_tab(h, l).center()))
+        .collect();
+    assert!(!lying_under.is_empty(), "{under:?} lies under a tab");
+    lying_under
+        .into_iter()
+        .map(|label| {
+            let at = ribbon_tab(h, label).center();
+            h.hover_at(at);
+            h.run_steps(2);
+            (label, h.output().platform_output.cursor_icon)
+        })
+        .collect()
 }
 
-const HAND_ON_EVERY_TAB: [(&str, egui::CursorIcon); 4] = [
-    ("All tools", egui::CursorIcon::PointingHand),
-    ("Edit", egui::CursorIcon::PointingHand),
-    ("Convert", egui::CursorIcon::PointingHand),
-    ("E-Sign", egui::CursorIcon::PointingHand),
-];
+/// Every tab the box lies under keeps the hand.
+fn hand_on_every_tab(cursors: &[(&str, egui::CursorIcon)]) {
+    for (label, cursor) in cursors {
+        assert_eq!(*cursor, egui::CursorIcon::PointingHand, "{label} keeps the hand under the box");
+    }
+}
 
-/// The Fill & Sign text box scrolled up under the mode bar leaves its tabs the hand (#2755): it
+/// The Fill & Sign text box scrolled up under the ribbon tabs leaves them the hand (#2755): it
 /// floated over them, gave them its I-beam and took their clicks.
 #[test]
 fn mode_tabs_keep_the_hand_over_a_type_box_scrolled_under_them() {
@@ -1802,8 +1810,8 @@ fn mode_tabs_keep_the_hand_over_a_type_box_scrolled_under_them() {
     click(&mut h, 10.0, 360.0);
     h.event(egui::Event::Text("Ada Lovelace, Countess of Lovelace".into()));
     h.run_steps(3);
-    assert_eq!(mode_tab_cursors(&mut h, type_box_rect), HAND_ON_EVERY_TAB);
-    let convert = mode_tab(&h, "Convert").center();
+    hand_on_every_tab(&mode_tab_cursors(&mut h, type_box_rect));
+    let convert = ribbon_tab(&h, "Convert").center();
     h.hover_at(convert);
     h.run_steps(1);
     h.drag_at(convert);

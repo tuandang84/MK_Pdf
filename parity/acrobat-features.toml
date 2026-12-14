@@ -1579,7 +1579,7 @@ notes = ""
 
 [[feature]]
 id = "view.snapshot"
-title = "Snapshot tool (copy a region as an image)"
+title = "Snapshot tool (copy a region or full page as an image)"
 area = "B"
 tier = "P1"
 milestone = "M3"
@@ -1587,7 +1587,7 @@ status = "shipped"
 commands = ["edit.snapshot"]
 tools = ["page_render"]
 evidence = ["crates/ui-egui/tests/it/viewer.rs::marquee_zoom_and_snapshot"]
-notes = "copies the area at the current zoom to the clipboard as an image"
+notes = "Snapshot beside Zoom copies an image at the current zoom to the clipboard. Drag for a region or click for the entire page."
 
 [[feature]]
 id = "view.copy-image"
